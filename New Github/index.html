@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather</title>
+</head>
+<body>
+    <div>
+        <input id="inp" type="text">
+        <button id="btn">Get Weather</button>
+    </div>
+
+    <script>
+        let inputBox = document.getElementById("inp");
+        let button = document.getElementById("btn");
+
+        async function getWeather(){
+          try {
+            let city = inputBox.value.trim();
+
+            if (!city) {
+              alert('Please enter a city name.');
+              return;
+            }
+
+            let response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+            if (!response.ok) throw new Error('Geocoding request failed: ' + response.status);
+            let geoData = await response.json();
+
+            // Validate geocoding results
+            if (!geoData || !Array.isArray(geoData.results) || geoData.results.length === 0) {
+              alert('Location not found. Try a different city name.');
+              return;
+            }
+
+            console.log(geoData.results[0]);
+
+            let { latitude, longitude } = geoData.results[0];
+
+            console.log(latitude);
+            console.log(longitude);
+
+            // Use Open-Meteo's forecast endpoint to get current weather
+            // `current_weather=true` returns current_weather.temperature
+            let weatherResponse = await fetch(
+              `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&timezone=auto`
+            );
+
+            if (!weatherResponse.ok) throw new Error('Weather request failed: ' + weatherResponse.status);
+            let weatherData = await weatherResponse.json();
+
+            // current weather is under `current_weather` when using current_weather=true
+            let temperature = weatherData?.current_weather?.temperature;
+
+            if (temperature === undefined || temperature === null) {
+              console.warn('Temperature data unavailable', weatherData);
+              alert('Temperature data unavailable for this location.');
+              return;
+            }
+
+            console.log("Temperature:", temperature + "°C");
+            alert(`Current temperature in ${city}: ${temperature}°C`);
+          } catch (err) {
+            console.error(err);
+            alert('An error occurred while fetching weather. See console for details.');
+          }
+        }
+
+        button.addEventListener("click", getWeather);
+    </script>
+</body>
+</html>
